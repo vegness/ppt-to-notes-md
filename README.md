@@ -8,6 +8,8 @@
 
 先看一份真实产物：[数据库原理-3-SQL-notes.md](examples/数据库原理-3-SQL-notes.md)——111 页课件转出来的一章，986 行，9 张插图全部自动裁切。
 
+GitHub 预览会把 `==高亮==` 显示成带等号的文字。想看排版效果，请按[快速开始](#快速开始)克隆仓库，再用 Typora 打开这份笔记，保留同目录的 `img/` 文件夹。
+
 ---
 
 ## 你是否还在因为这些事而烦恼
@@ -40,7 +42,7 @@
 
 **三、详略可控。** 按可判定的三档处理：L1 核心（含定义/公式/定理/例题）完整保留并解释，L2 支撑（纯要点罗列）保留要点、最多两句话，L3 背景（目录页/致谢页/过渡页）不写。
 
-详略不靠字数管。加戏不是「写得多」，是「写到了不相关的地方」——用字数卡它，模型会去删「因此」「也就是说」，句子先坏，跑题处一点没少。所以判据是内容级的：**解释是否在回答这段原文本身提出的问题**。详见[什么算加戏](#什么算加戏)。
+详略不靠字数管。加戏不是「写得多」，是「写到了不相关的地方」——用字数卡它，模型会去删「因此」「也就是说」，句子先坏，跑题处一点没少。所以判据是内容级的：**解释是否在回答这段原文本身提出的问题**。详见[交付前自检](#交付前自检)中的内容类检查。
 
 ## 关键设计：标解释，不标原文
 
@@ -58,7 +60,7 @@
 
 ## 效果对照
 
-以下三组对照里，**错误写法用代码块展示原貌，正确写法是真渲染**——你看到什么，Typora 里就是什么。
+以下三组对照用代码块展示错误写法，用 Markdown 展示正确写法。引用块和高亮的样式取决于编辑器及其主题。
 
 ### 表格
 
@@ -162,46 +164,69 @@
 
 ## 快速开始
 
-**装进 WorkBuddy / Claude Code**（任何支持 `SKILL.md` 的 agent 都行）：
+**先确认课件格式。** 把 `.pptx` / `.ppt` 渲染成图片需要 Windows 和本机安装的 PowerPoint。如果使用 macOS、Linux，或没有安装 PowerPoint，请先把课件导出为带文本层的 PDF。只提取 `.pptx` 的文字和表格不需要 PowerPoint。
 
-```bash
-git clone <this-repo> ~/.workbuddy/skills/ppt-to-notes-md
-# Claude Code 用户放到 ~/.claude/skills/ppt-to-notes-md
+### 安装
+
+安装 Git 和 Python 3.9+ 后，在 PowerShell 或 Bash 中任选一组命令。其他兼容工具请改用对应的技能目录。只手动运行脚本时，可以克隆到任意工作目录。
+
+**WorkBuddy**
+
+```sh
+git clone https://github.com/vegness/ppt-to-notes-md.git "$HOME/.workbuddy/skills/ppt-to-notes-md"
+cd "$HOME/.workbuddy/skills/ppt-to-notes-md"
 ```
 
-之后直接扔课件、说「做笔记」即可。
+**Claude Code**
 
-**手动跑流程**（不想用 agent 驱动时）：
+```sh
+git clone https://github.com/vegness/ppt-to-notes-md.git "$HOME/.claude/skills/ppt-to-notes-md"
+cd "$HOME/.claude/skills/ppt-to-notes-md"
+```
 
-```bash
+安装依赖和运行脚本要用同一个 Python 环境。如果本机用 `python3`，把下文的 `python` 一并换成 `python3`。
+
+```sh
+python -m pip install python-pptx pymupdf Pillow
+```
+
+在 Windows 上通过 PowerPoint 渲染幻灯片或转换旧版 `.ppt` 时，还需要安装 `pywin32`。
+
+```sh
+python -m pip install pywin32
+```
+
+装好后，可以把课件交给对应的助手，说「做笔记」。
+
+### 手动运行
+
+在仓库根目录运行。下面以 `第4章.pdf` 第 13 页为例，按实际情况替换文件名、页码和对应的图片名（如第 3 页是 `p003.png`）。从第 3 步输出的 `candidates` 里选取目标图的 `bbox`，用四个坐标替换第 4 步的示例值。
+
+```sh
 # 1. 抽结构
-python scripts/extract.py "第4章.pptx" -o _ppt2notes_tmp/slides.json
+python scripts/extract.py "第4章.pdf" -o _ppt2notes_tmp/slides.json
 
 # 2. 渲染每页
-python scripts/render_pages.py "第4章.pptx" -o _ppt2notes_tmp/pages
+python scripts/render_pages.py "第4章.pdf" -o _ppt2notes_tmp/pages --dpi 150
 
-# 3. 定位某一页的图
-python scripts/figure_boxes.py "第4章.pptx" --page 13 --width 1600
+# 3. 定位第 13 页的图
+python scripts/figure_boxes.py "第4章.pdf" --page 13 --dpi 150
 
 # 4. 裁图
-python scripts/crop_figure.py _ppt2notes_tmp/pages/p013.png \
-       -o notes/img/第4章-notes-图1.1.png --box 264,264,1104,737
-
-# 5. 自检
-python scripts/verify_notes.py notes/第4章-notes.md --slides _ppt2notes_tmp/slides.json
+python scripts/crop_figure.py _ppt2notes_tmp/pages/p013.png -o "notes/img/第4章-notes-图1.1.png" --box "264,264,1104,737"
 ```
 
-**依赖**：
+脚本只负责抽取、渲染、定位、裁图和检查。根据 `slides.json` 和插图写好 `notes/第4章-notes.md` 后，再运行自检。
 
-```
-Python 3.9+
-python-pptx    # 读 .pptx
-pymupdf        # 读 .pdf、渲染 PDF 页
-Pillow         # 裁图
-pywin32        # 仅 Windows 需要，走 PowerPoint COM 导出幻灯片
+```sh
+python scripts/verify_notes.py "notes/第4章-notes.md" --slides _ppt2notes_tmp/slides.json
 ```
 
-`.pptx` / `.ppt` 的渲染依赖本机装 PowerPoint（Windows）。只处理 PDF 时不需要，可在任意平台运行。
+### 常见问题
+
+- **直接处理 PowerPoint 文件时裁图错位。** 将前三步的文件换成 `.pptx`，并把第 2、3 步的 `--dpi 150` 都换成 `--width 1600`。两个脚本的默认宽度不同，必须显式对齐。
+- **旧版 `.ppt` 无法定位插图。** 前两步用原文件，第 3 步改用第 1 步在课件旁生成的 `_ppt2notes_tmp/第4章.converted.pptx`，宽度同样要对齐。
+- **提示 `No module named win32com`。** 检查运行脚本的 Python 是否装了 `pywin32`。它只负责连接 PowerPoint，没有安装 PowerPoint 时请改用 PDF。
 
 ## 产物结构
 
@@ -218,7 +243,7 @@ _ppt2notes_tmp/          # 中间产物，交付前删除
 
 ## 已知限制
 
-- **只处理有文本层的课件。** 扫描版 PDF、整页是图片的课件会直接报错停下，不会硬猜内容。需要先 OCR。
+- **只处理有文本层的课件。** 如果 `extract.py` 提示「全部页面无文本层」，请先检查能否选中并复制正文。扫描件或纯图片课件需要先做 OCR。
 - **`.pptx` 转图依赖 Windows + PowerPoint。** 没有 PowerPoint 时只能走 PDF 路线。
 - **合并单元格靠人工补齐。** 脚本能读到表格文本，但纵向合并的归属关系需要在写笔记时补到每一行，没有自动还原。
 - **不会自己画图。** 课件里没有的流程图，它只会用文字分步骤描述，不会生成矢量图。
